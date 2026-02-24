@@ -1,0 +1,30 @@
+---
+- name: Install etcd
+  apt:
+    name: etcd
+    state: present
+    update_cache: true
+
+- name: Deploy etcd configuration
+  template:
+    src: etcd.conf.j2
+    dest: /etc/default/etcd
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart etcd
+
+- name: Enable and start etcd
+  service:
+    name: etcd
+    state: started
+    enabled: true
+
+- name: Flush handlers
+  meta: flush_handlers
+
+- name: Wait for etcd to be ready
+  wait_for:
+    host: "{{ ansible_host }}"
+    port: 2379
+    timeout: 30

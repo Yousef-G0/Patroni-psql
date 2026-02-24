@@ -1,0 +1,17 @@
+[master]
+pg-master ansible_host=192.168.56.10 ansible_ssh_private_key_file=~/.ssh/pg_master_key
+
+[replicas]
+pg-replica1 ansible_host=192.168.56.11 ansible_ssh_private_key_file=~/.ssh/pg_replica1_key
+pg-replica2 ansible_host=192.168.56.12 ansible_ssh_private_key_file=~/.ssh/pg_replica2_key
+
+[postgres:children]
+master
+replicas
+
+[lb]
+haproxy ansible_host=192.168.56.20 ansible_ssh_private_key_file=~/.ssh/haproxy_key
+
+[all:vars]
+ansible_user=vagrant
+ansible_python_interpreter=/usr/bin/python3

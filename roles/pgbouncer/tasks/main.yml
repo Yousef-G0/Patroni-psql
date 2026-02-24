@@ -1,0 +1,32 @@
+---
+- name: Install PgBouncer
+  apt:
+    name: pgbouncer
+    state: present
+
+- name: Deploy PgBouncer main config
+  template:
+    src: pgbouncer.ini.j2
+    dest: /etc/pgbouncer/pgbouncer.ini
+    owner: postgres
+    group: postgres
+    mode: '0640'
+  notify: Restart PgBouncer
+
+- name: Deploy PgBouncer userlist
+  template:
+    src: userlist.txt.j2
+    dest: /etc/pgbouncer/userlist.txt
+    owner: postgres
+    group: postgres
+    mode: '0640'
+  notify: Restart PgBouncer
+
+- name: Enable and start PgBouncer
+  service:
+    name: pgbouncer
+    state: started
+    enabled: true
+
+- name: Flush handlers
+  meta: flush_handlers

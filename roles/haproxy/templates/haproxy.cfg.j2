@@ -1,0 +1,45 @@
+global
+    maxconn 100
+    log /dev/log local0
+
+defaults
+    log global
+    mode tcp
+    retries 2
+    timeout client  30m
+    timeout connect 4s
+    timeout server  30m
+    timeout check   5s
+
+# ── Stats page (open in browser: http://192.168.56.20:7000) ──────────────────
+listen stats
+    bind *:7000
+    mode http
+    stats enable
+    stats uri /
+    stats refresh 10s
+    stats show-legends
+    stats show-node
+
+# ── Primary — read/write on port 5000 ────────────────────────────────────────
+# Patroni REST API returns HTTP 200 on /primary only for the current leader
+listen postgres_primary
+    bind *:5000
+    option httpchk GET /primary
+    http-check expect status 200
+    default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions
+    server pg-master   192.168.56.10:5432 check port 8008
+    server pg-replica1 192.168.56.11:5432 check port 8008
+    server pg-replica2 192.168.56.12:5432 check port 8008
+
+# ── Replicas — read only on port 5001 ────────────────────────────────────────
+# Patroni REST API returns HTTP 200 on /replica only for standby nodes
+listen postgres_replicas
+    bind *:5001
+    balance roundrobin
+    option httpchk GET /replica
+    http-check expect status 200
+    default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions
+    server pg-master   192.168.56.10:5432 check port 8008
+    server pg-replica1 192.168.56.11:5432 check port 8008
+    server pg-replica2 192.168.56.12:5432 check port 8008

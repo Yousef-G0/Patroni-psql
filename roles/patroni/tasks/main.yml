@@ -1,0 +1,73 @@
+---
+- name: Create Patroni config directory
+  file:
+    path: /etc/patroni
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: '0755'
+
+- name: Create Patroni log directory
+  file:
+    path: /var/log/patroni
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: '0755'
+
+- name: Wipe old PostgreSQL data directory so Patroni starts fresh
+  file:
+    path: /var/lib/postgresql/14/main
+    state: absent
+
+- name: Recreate empty data directory for Patroni
+  file:
+    path: /var/lib/postgresql/14/main
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: '0700'
+
+- name: Deploy Patroni configuration
+  template:
+    src: patroni.yml.j2
+    dest: /etc/patroni/patroni.yml
+    owner: postgres
+    group: postgres
+    mode: '0640'
+  notify: Restart Patroni
+
+- name: Deploy Patroni systemd service
+  template:
+    src: patroni.service.j2
+    dest: /etc/systemd/system/patroni.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+- name: Enable and start Patroni
+  service:
+    name: patroni
+    state: started
+    enabled: true
+
+- name: Wait for Patroni REST API to be ready
+  wait_for:
+    host: "{{ ansible_host }}"
+    port: 8008
+    timeout: 60
+
+- name: Wait for a cluster leader to be elected
+  uri:
+    url: "http://{{ ansible_host }}:8008/leader"
+    status_code: 200
+  register: leader_check
+  until: leader_check.status == 200
+  retries: 20
+  delay: 5
+  ignore_errors: true

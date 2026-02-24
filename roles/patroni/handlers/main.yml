@@ -1,0 +1,11 @@
+---
+- name: Restart Patroni
+  service:
+    name: patroni
+    state: restarted
+  listen: "Restart Patroni"
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  listen: "Reload systemd"

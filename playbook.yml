@@ -1,0 +1,25 @@
+---
+- name: Common setup on all PostgreSQL nodes
+  hosts: postgres
+  become: true
+  roles:
+    - common
+
+- name: Configure etcd cluster
+  hosts: postgres
+  become: true
+  roles:
+    - etcd
+
+- name: Configure Patroni + PostgreSQL
+  hosts: postgres
+  become: true
+  roles:
+    - patroni
+
+- name: Configure HAProxy and PgBouncer
+  hosts: lb
+  become: true
+  roles:
+    - haproxy
+    - pgbouncer
